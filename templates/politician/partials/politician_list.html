@@ -1,0 +1,65 @@
+{# ── Filter bar ──────────────────────────────────────────────────────── #}
+<div class="flex flex-wrap gap-2 mb-6">
+  <button
+    class="btn btn-sm {% if not active_party %}btn-primary{% else %}btn-ghost' %}{% endif %}"
+    hx-get="{% url 'politician:politician-list' %}"
+    hx-target="#politician-grid"
+    hx-swap="innerHTML"
+    hx-push-url="true"
+  >
+    All
+  </button>
+
+  {% for party in parties %}
+  <button
+    class="btn btn-sm {% if active_party == party %}btn-primary{% else %}btn-ghost{% endif %}"
+    hx-get="{% url 'politician:politician-list' %}?party={{ party }}"
+    hx-target="#politician-grid"
+    hx-swap="innerHTML"
+    hx-push-url="true"
+  >
+    {{ party }}
+  </button>
+  {% endfor %}
+</div>
+
+{# ── Card grid — each card is a <c-card> Cotton component ────────────── #}
+{% if politicians %}
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+  {% for politician in politicians %}
+
+  <c-card
+    title="{{ politician.name }}"
+    subtitle="{{ politician.party }}"
+    badge="{{ politician.party }}"
+    badge_class="{{ politician.badge_class }}"
+  >
+    {# Slot content: approval meter built with daisyUI progress #}
+    <div class="mt-3 space-y-1">
+      <div class="flex justify-between text-xs text-base-content/60">
+        <span>Approval rating</span>
+        <span>{{ politician.approval }}%</span>
+      </div>
+      <progress
+        class="progress {% if politician.approval >= 80 %}progress-success{% elif politician.approval >= 60 %}progress-warning{% else %}progress-error{% endif %} w-full"
+        value="{{ politician.approval }}"
+        max="100"
+      ></progress>
+    </div>
+
+    <div class="card-actions justify-end mt-4">
+      <button class="btn btn-sm btn-outline">View Profile</button>
+    </div>
+  </c-card>
+
+  {% endfor %}
+</div>
+
+{% else %}
+<div class="alert alert-warning">
+  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+  </svg>
+  <span>No politicians found for that filter.</span>
+</div>
+{% endif %}

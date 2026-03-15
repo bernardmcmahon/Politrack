@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:16-alpine
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+    environment:
+      POSTGRES_DB: monolith_db
+      POSTGRES_USER: monolith_user
+      POSTGRES_PASSWORD: monolith_pass
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U monolith_user -d monolith_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    command: /venv/bin/python manage.py runserver 0.0.0.0:8000
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.local
+      DATABASE_URL: postgres://monolith_user:monolith_pass@db:5432/monolith_db
+    depends_on:
+      db:
+        condition: service_healthy
+
+  tailwind:
+    image: node:20-alpine
+    working_dir: /app
+    tty: true
+    volumes:
+      - .:/app
+      - node_modules:/app/node_modules
+    command: sh -c "npm install --no-package-lock && npm run watch"
+    # Keeps watching for template changes and rebuilding CSS
+
+volumes:
+  postgres_data:
+  node_modules:
