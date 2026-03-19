@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Politicians — Politrack{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-3xl font-bold">Politicians</h1>
+  {% if user.is_authenticated %}
+  <a href="{% url 'politician:create' %}" class="btn btn-primary">+ Add Politician</a>
+  {% endif %}
+</div>
+
+<div class="flex flex-wrap gap-2 mb-4">
+  <span class="text-sm font-semibold self-center mr-1">Party:</span>
+  <a class="btn btn-sm {% if not active_party_id %}btn-primary{% else %}btn-ghost{% endif %}"
+     href="{% url 'politician:politician-list' %}{% if active_country %}?country={{ active_country }}{% endif %}{% if active_constituency_id %}&constituency={{ active_constituency_id }}{% endif %}">
+    All
+  </a>
+  {% for p in parties %}
+  <a class="btn btn-sm {% if active_party_id == p.pk|stringformat:'s' %}btn-primary{% else %}btn-ghost{% endif %}"
+     href="{% url 'politician:politician-list' %}?party={{ p.pk }}{% if active_country %}&country={{ active_country }}{% endif %}{% if active_constituency_id %}&constituency={{ active_constituency_id }}{% endif %}">
+    {{ p.name }}
+  </a>
+  {% endfor %}
+</div>
+
+<div class="flex flex-wrap gap-2 mb-6">
+  <span class="text-sm font-semibold self-center mr-1">Constituency:</span>
+  <a class="btn btn-sm {% if not active_constituency_id %}btn-primary{% else %}btn-ghost{% endif %}"
+     href="{% url 'politician:politician-list' %}{% if active_party_id %}?party={{ active_party_id }}{% endif %}{% if active_country %}&country={{ active_country }}{% endif %}">
+    All
+  </a>
+  {% for c in constituencies %}
+  <a class="btn btn-sm {% if active_constituency_id == c.pk|stringformat:'s' %}btn-primary{% else %}btn-ghost{% endif %}"
+     href="{% url 'politician:politician-list' %}?constituency={{ c.pk }}{% if active_party_id %}&party={{ active_party_id }}{% endif %}{% if active_country %}&country={{ active_country }}{% endif %}">
+    {{ c.name }}
+  </a>
+  {% endfor %}
+</div>
+
+{% if politicians %}
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+  {% for politician in politicians %}
+  <div class="card bg-base-100 shadow-md hover:shadow-lg transition-shadow">
+    <div class="card-body">
+      <div class="flex items-center gap-3">
+        {% if politician.photo %}
+        <img src="{{ politician.photo.url }}" alt="{{ politician.name }}" class="w-12 h-12 rounded-full object-cover shrink-0" />
+        {% elif politician.image_url %}
+        <img src="{{ politician.image_url }}" alt="{{ politician.name }}" class="w-12 h-12 rounded-full object-cover shrink-0" />
+        {% else %}
+        <div class="w-12 h-12 rounded-full bg-base-300 flex items-center justify-center text-xl shrink-0">👤</div>
+        {% endif %}
+        <div class="flex-1 min-w-0">
+          <div class="flex items-start justify-between gap-2">
+            <h2 class="card-title text-base">
+              <a href="{% url 'politician:detail' pk=politician.pk %}" class="hover:underline">{{ politician.name }}</a>
+            </h2>
+            <span class="badge badge-neutral badge-sm mt-1 shrink-0">{{ politician.party }}</span>
+          </div>
+          <p class="text-base-content/60 text-sm truncate">
+            {{ politician.country.name }}{% if politician.constituency %} · {{ politician.constituency }}{% endif %}
+          </p>
+        </div>
+      </div>
+      <div class="card-actions justify-end mt-2">
+        <a href="{% url 'politician:detail' pk=politician.pk %}" class="btn btn-sm btn-outline">View Profile</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-info">
+  <span>No politicians found. {% if user.is_authenticated %}<a href="{% url 'politician:create' %}" class="link">Add one.</a>{% endif %}</span>
+</div>
+{% endif %}
+{% endblock %}

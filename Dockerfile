@@ -1,10 +1,14 @@
 FROM python:3.12-slim
 
+SHELL ["/bin/bash", "-c"]
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
-    UV_PROJECT_ENVIRONMENT=/venv
+    UV_PROJECT_ENVIRONMENT=/venv \
+    PATH="/venv/bin:$PATH" \
+    VIRTUAL_ENV=/venv
 
 WORKDIR /app
 
@@ -23,4 +27,4 @@ RUN uv sync
 COPY . .
 
 EXPOSE 8000
-CMD ["/venv/bin/python", "manage.py", "runserver", "0.0.0.0:8000"]
+CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]

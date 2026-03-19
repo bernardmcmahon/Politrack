@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}{{ election.name }} — Politrack{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto space-y-6">
+
+  <div class="card bg-base-100 shadow-md">
+    <div class="card-body">
+      <div class="flex items-start justify-between">
+        <div>
+          <h1 class="text-2xl font-bold">{{ election.name }}</h1>
+          <p class="text-base-content/60">{{ election.country.name }} · {{ election.get_election_type_display }} · {{ election.date }}</p>
+        </div>
+        {% if user.is_authenticated %}
+        <div class="flex gap-2">
+          <a href="{% url 'elections:edit' pk=election.pk %}" class="btn btn-sm btn-ghost">Edit</a>
+          <a href="{% url 'elections:delete' pk=election.pk %}" class="btn btn-sm btn-error btn-outline">Delete</a>
+        </div>
+        {% endif %}
+      </div>
+      {% if election.description %}
+      <p class="mt-4 text-base-content/80">{{ election.description }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card bg-base-100 shadow-md">
+    <div class="card-body">
+      <h2 class="card-title">Candidates</h2>
+
+      {% if candidacies %}
+      {% with has_prstv=candidacies.0.first_preference_votes %}
+      <div class="overflow-x-auto">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              {% if has_prstv %}<th>Constituency</th>{% endif %}
+              <th>Party</th>
+              {% if has_prstv %}
+              <th class="text-right">1st Prefs</th>
+              <th class="text-right">%</th>
+              <th>Count</th>
+              {% endif %}
+              <th>Result</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in candidacies %}
+            <tr>
+              <td><a href="{% url 'politician:detail' pk=c.politician.pk %}" class="link">{{ c.politician.name }}</a></td>
+              {% if has_prstv %}<td class="text-sm">{{ c.constituency|default:"—" }}</td>{% endif %}
+              <td>{{ c.politician.party }}</td>
+              {% if has_prstv %}
+              <td class="text-right tabular-nums">{{ c.first_preference_votes|default:"—" }}</td>
+              <td class="text-right tabular-nums text-sm">
+                {% if c.first_pref_pct %}{{ c.first_pref_pct }}%{% else %}—{% endif %}
+              </td>
+              <td class="text-sm">{{ c.count_reached|default:"—" }}</td>
+              {% endif %}
+              <td>
+                {% if user.is_authenticated %}
+                <form method="post" action="{% url 'elections:update-result' pk=election.pk candidacy_pk=c.pk %}">
+                  {% csrf_token %}
+                  <select name="result" onchange="this.form.submit()" class="select select-xs select-bordered">
+                    <option value="pending" {% if c.result == 'pending' %}selected{% endif %}>Pending</option>
+                    <option value="won" {% if c.result == 'won' %}selected{% endif %}>Won</option>
+                    <option value="lost" {% if c.result == 'lost' %}selected{% endif %}>Lost</option>
+                  </select>
+                </form>
+                {% else %}
+                <span class="badge {% if c.result == 'won' %}badge-success{% elif c.result == 'lost' %}badge-error{% else %}badge-neutral{% endif %}">
+                  {{ c.get_result_display }}
+                </span>
+                {% endif %}
+              </td>
+              <td>
+                {% if user.is_authenticated %}
+                <form method="post" action="{% url 'elections:remove-candidate' pk=election.pk candidacy_pk=c.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-xs btn-ghost text-error">Remove</button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endwith %}
+      {% else %}
+      <p class="text-base-content/50">No candidates yet.</p>
+      {% endif %}
+
+      {% if user.is_authenticated and form %}
+      <div class="divider"></div>
+      <h3 class="font-semibold">Add Candidate</h3>
+      <form method="post" action="{% url 'elections:add-candidate' pk=election.pk %}" class="flex gap-2 items-end flex-wrap">
+        {% csrf_token %}
+        <div class="form-control">
+          <label class="label"><span class="label-text">Politician</span></label>
+          {{ form.politician }}
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Add</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}

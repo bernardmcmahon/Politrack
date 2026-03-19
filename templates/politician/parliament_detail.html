@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ house_show_as }} — Politrack{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <a href="{% url 'politician:parliament-list' %}" class="text-sm text-base-content/60 hover:underline">← Parliaments</a>
+  <h1 class="text-3xl font-bold mt-2">{{ house_show_as }}</h1>
+</div>
+
+{% if memberships %}
+<div class="card bg-base-100 shadow-md">
+  <div class="card-body">
+    <h2 class="card-title mb-2">Members <span class="text-base font-normal text-base-content/60">({{ memberships|length }})</span></h2>
+    <div class="overflow-x-auto">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Party</th>
+            <th>Constituency / Panel</th>
+            <th>From</th>
+            <th>To</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ms in memberships %}
+          <tr>
+            <td>
+              <a href="{% url 'politician:detail' pk=ms.politician.pk %}" class="link">{{ ms.politician.name }}</a>
+            </td>
+            <td class="text-sm">
+              {% with aff=ms.party_affiliations.all %}
+                {% if aff %}{{ aff.0.party_show_as }}{% else %}{{ ms.politician.party|default:"—" }}{% endif %}
+              {% endwith %}
+            </td>
+            <td class="text-sm">{{ ms.constituency_name|default:"—" }}</td>
+            <td class="text-sm tabular-nums">{{ ms.start_date }}</td>
+            <td class="text-sm tabular-nums">{{ ms.end_date|default:"present" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="alert alert-info"><span>No members found.</span></div>
+{% endif %}
+{% endblock %}

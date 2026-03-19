@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Sign Up — Politrack{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto">
+  <div class="card bg-base-100 shadow-md">
+    <div class="card-body">
+      <h2 class="card-title text-2xl mb-4">Create account</h2>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="form-control mb-3">
+          <label class="label"><span class="label-text">{{ field.label }}</span></label>
+          {{ field }}
+          {% if field.errors %}
+          <div class="text-error text-sm mt-1">{{ field.errors.0 }}</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary w-full mt-2">Sign up</button>
+      </form>
+      <p class="text-center text-sm mt-4">
+        Already have an account? <a href="{% url 'accounts:login' %}" class="link link-primary">Log in</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

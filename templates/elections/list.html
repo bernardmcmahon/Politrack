@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Elections — Politrack{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-3xl font-bold">Elections</h1>
+  {% if user.is_authenticated %}
+  <a href="{% url 'elections:create' %}" class="btn btn-primary">+ New Election</a>
+  {% endif %}
+</div>
+
+{% if elections %}
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+  {% for election in elections %}
+  <div class="card bg-base-100 shadow-md hover:shadow-lg transition-shadow">
+    <div class="card-body">
+      <div class="flex items-start justify-between gap-2">
+        <h2 class="card-title text-lg">
+          <a href="{% url 'elections:detail' pk=election.pk %}" class="hover:underline">{{ election.name }}</a>
+        </h2>
+        <span class="badge badge-outline badge-sm mt-1">{{ election.get_election_type_display }}</span>
+      </div>
+      <p class="text-base-content/60 text-sm">{{ election.country.name }} · {{ election.date }}</p>
+      <div class="card-actions justify-end mt-2">
+        <a href="{% url 'elections:detail' pk=election.pk %}" class="btn btn-sm btn-outline">View</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-info">
+  <span>No elections yet. {% if user.is_authenticated %}<a href="{% url 'elections:create' %}" class="link">Create one.</a>{% endif %}</span>
+</div>
+{% endif %}
+{% endblock %}

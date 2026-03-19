@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}{{ committee_name_en }} — Politrack{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <a href="{% url 'politician:committee-list' %}" class="text-sm text-base-content/60 hover:underline">← Committees</a>
+  <h1 class="text-3xl font-bold mt-2">{{ committee_name_en }}</h1>
+  <p class="text-base-content/60 text-sm mt-1">{{ house_show_as }}</p>
+  {% if committee_name_ga %}
+  <p class="text-base-content/60 italic mt-1">{{ committee_name_ga }}</p>
+  {% endif %}
+  {% if committee_type %}
+  <p class="text-base-content/60 text-sm mt-1">{{ committee_type }}</p>
+  {% endif %}
+</div>
+
+{% if memberships %}
+<div class="card bg-base-100 shadow-md">
+  <div class="card-body">
+    <h2 class="card-title mb-2">Members <span class="text-base font-normal text-base-content/60">({{ memberships|length }})</span></h2>
+    <div class="overflow-x-auto">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Role</th>
+            <th>Party</th>
+            <th>From</th>
+            <th>To</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cm in memberships %}
+          <tr>
+            <td>
+              <a href="{% url 'politician:detail' pk=cm.membership.politician.pk %}" class="link">
+                {{ cm.membership.politician.name }}
+              </a>
+            </td>
+            <td class="text-sm">{{ cm.role_title|default:"—" }}</td>
+            <td class="text-sm">
+              {% with aff=cm.membership.party_affiliations.all %}
+                {% if aff %}{{ aff.0.party_show_as }}{% else %}{{ cm.membership.politician.party|default:"—" }}{% endif %}
+              {% endwith %}
+            </td>
+            <td class="text-sm tabular-nums">{{ cm.member_start_date }}</td>
+            <td class="text-sm tabular-nums">{{ cm.member_end_date|default:"present" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="alert alert-info"><span>No members found.</span></div>
+{% endif %}
+
+{% if divisions %}
+<div class="card bg-base-100 shadow-md mt-6">
+  <div class="card-body">
+    <h2 class="card-title mb-2">Member Votes
+      <span class="text-base font-normal text-base-content/60">(most recent 100 divisions where members voted)</span>
+    </h2>
+    <div class="overflow-x-auto">
+      <table class="table table-xs">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Subject</th>
+            <th class="text-success">Tá</th>
+            <th class="text-error">Níl</th>
+            <th>Staon</th>
+            <th>Outcome</th>
+            <th>Members</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in divisions %}
+          <tr class="hover">
+            <td class="whitespace-nowrap tabular-nums text-xs">{{ row.division.date }}</td>
+            <td class="max-w-sm">
+              {% if row.division.debate_name %}
+              <div class="font-medium text-sm line-clamp-1">{{ row.division.debate_name }}</div>
+              {% endif %}
+              <div class="text-xs text-base-content/50 italic line-clamp-1">{{ row.division.subject }}</div>
+              {% if row.division.is_bill %}<span class="badge badge-outline badge-xs">Bill</span>{% endif %}
+            </td>
+            <td class="text-success font-bold">{{ row.ta }}</td>
+            <td class="text-error font-bold">{{ row.nil }}</td>
+            <td class="text-base-content/60">{{ row.staon }}</td>
+            <td>
+              <span class="badge badge-xs {% if row.division.outcome == 'Carried' %}badge-success{% else %}badge-error{% endif %}">
+                {{ row.division.outcome }}
+              </span>
+            </td>
+            <td>
+              <div class="flex flex-wrap gap-1">
+                {% for v in row.member_votes %}
+                <a href="{% url 'politician:detail' pk=v.politician.pk %}"
+                   class="badge badge-xs {% if v.vote == 'ta' %}badge-success{% elif v.vote == 'nil' %}badge-error{% else %}badge-neutral{% endif %}"
+                   title="{{ v.politician.name }} — {{ v.get_vote_display }}">
+                  {{ v.politician.name|truncatechars:12 }}
+                </a>
+                {% endfor %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

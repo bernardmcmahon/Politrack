@@ -1,0 +1,462 @@
+{% extends "base.html" %}
+{% load politician_extras humanize %}
+{% block title %}{{ politician.full_name|default:politician.name }} — Politrack{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-6">
+
+  {# ── Header ── #}
+  <div class="card bg-base-100 shadow-md">
+    <div class="card-body">
+      <div class="flex items-start gap-5">
+        {% if politician.photo %}
+        <img src="{{ politician.photo.url }}" alt="{{ politician.name }}"
+             class="w-28 h-28 rounded-full object-cover shrink-0" />
+        {% elif politician.image_url %}
+        <img src="{{ politician.image_url }}" alt="{{ politician.name }}"
+             class="w-28 h-28 rounded-full object-cover shrink-0" />
+        {% else %}
+        <div class="w-28 h-28 rounded-full bg-base-300 flex items-center justify-center text-4xl shrink-0">👤</div>
+        {% endif %}
+
+        <div class="flex-1">
+          <h1 class="text-2xl font-bold">{{ politician.full_name|default:politician.name }}</h1>
+
+          <div class="flex flex-wrap gap-2 mt-2">
+            {% if politician.party %}
+            <span class="badge badge-primary">{{ politician.party }}</span>
+            {% endif %}
+            {% if politician.constituency %}
+            <span class="badge badge-neutral">{{ politician.constituency }}</span>
+            {% endif %}
+            {% if politician.country %}
+            <span class="badge badge-ghost">{{ politician.country.name }}</span>
+            {% endif %}
+            {% if politician.gender %}
+            <span class="badge badge-ghost">{{ politician.gender }}</span>
+            {% endif %}
+          </div>
+
+          {% if politician.date_of_death %}
+          <p class="text-base-content/60 text-sm mt-2">Died: {{ politician.date_of_death }}</p>
+          {% endif %}
+          {% if politician.wiki_title %}
+          <a href="https://en.wikipedia.org/wiki/{{ politician.wiki_title }}"
+             target="_blank" class="link link-primary text-sm mt-1 inline-block">Wikipedia</a>
+          {% endif %}
+          {% if politician.website %}
+          <a href="{{ politician.website }}" target="_blank"
+             class="link link-primary text-sm mt-1 ml-3 inline-block">Website</a>
+          {% endif %}
+        </div>
+
+        {% if user.is_authenticated %}
+        <div class="flex gap-2 shrink-0">
+          <a href="{% url 'politician:edit' pk=politician.pk %}" class="btn btn-sm btn-ghost">Edit</a>
+          <a href="{% url 'politician:delete' pk=politician.pk %}" class="btn btn-sm btn-error btn-outline">Delete</a>
+        </div>
+        {% endif %}
+      </div>
+
+      {% if politician.bio %}
+      <p class="mt-4 text-base-content/80">{{ politician.bio }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {# ── Election History ── #}
+  {% if elections %}
+  <div class="card bg-base-100 shadow-md">
+    <div class="card-body">
+      <h2 class="card-title">Election History</h2>
+      <div class="space-y-2 mt-1">
+        {% for c in elections %}
+        <div class="flex items-center gap-4 p-3 rounded-lg bg-base-200 hover:bg-base-300 transition-colors">
+
+          {# Year block #}
+          <div class="text-center min-w-[3rem] shrink-0">
+            <div class="font-bold text-base leading-tight">{{ c.election.date.year }}</div>
+            <div class="text-xs text-base-content/50">{{ c.election.date|date:"j M" }}</div>
+          </div>
+
+          {# Election name + constituency #}
+          <div class="flex-1 min-w-0">
+            <a href="{% url 'elections:detail' pk=c.election.pk %}"
+               class="font-medium hover:underline line-clamp-1">{{ c.election.name }}</a>
+            {% if c.constituency %}
+            <div class="text-sm text-base-content/60">{{ c.constituency }}</div>
+            {% endif %}
+          </div>
+
+          {# Vote stats #}
+          {% if c.first_preference_votes %}
+          <div class="text-right shrink-0">
+            <div class="text-sm font-medium tabular-nums">{{ c.first_preference_votes|intcomma }}</div>
+            <div class="text-xs text-base-content/50">
+              FPV{% if c.first_pref_pct %} · {{ c.first_pref_pct }}%{% endif %}
+            </div>
+          </div>
+          {% endif %}
+
+          {% if c.count_reached %}
+          <div class="text-center shrink-0 hidden sm:block">
+            <div class="text-sm font-medium">Count {{ c.count_reached }}</div>
+            <div class="text-xs text-base-content/50">reached</div>
+          </div>
+          {% endif %}
+
+          {# Result badge #}
+          <span class="badge shrink-0
+            {% if c.result == 'won' %}badge-success
+            {% elif c.result == 'lost' %}badge-error
+            {% else %}badge-neutral{% endif %}">
+            {{ c.get_result_display }}
+          </span>
+
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {# ── Parliamentary Memberships ── #}
+  {% if parliamentary_memberships %}
+  {% for parl_ms in parliamentary_memberships %}
+  <div class="card bg-base-100 shadow-md">
+    <div class="card-body">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <h2 class="card-title">{{ parl_ms.house_show_as }}</h2>
+        <span class="text-sm text-base-content/60">
+          {{ parl_ms.start_date }}
+          {% if parl_ms.end_date %} – {{ parl_ms.end_date }}{% else %} – present{% endif %}
+        </span>
+      </div>
+
+      {# Constituency / party row #}
+      <div class="flex flex-wrap gap-2 mt-1">
+        {% if parl_ms.constituency_name %}
+        <div class="flex items-center gap-1 text-sm">
+          <span class="text-base-content/50">Represents:</span>
+          <span class="font-medium">{{ parl_ms.constituency_name }}</span>
+          {% if parl_ms.represent_type %}
+          <span class="badge badge-ghost badge-xs">{{ parl_ms.represent_type }}</span>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        {% for affil in parl_ms.party_affiliations.all %}
+        <div class="flex items-center gap-1 text-sm">
+          <span class="text-base-content/50">Party:</span>
+          <span class="badge badge-primary badge-sm">{{ affil.party_show_as }}</span>
+          <span class="text-base-content/40 text-xs">
+            {{ affil.start_date }}{% if affil.end_date %} – {{ affil.end_date }}{% endif %}
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+
+      {# Per-term voting stats #}
+      {% with ts=term_stats|dict_get:parl_ms.pk %}
+      {% if ts %}
+      <div class="mt-4 pt-4 border-t border-base-200">
+        <h3 class="font-semibold text-sm text-base-content/70 mb-2 uppercase tracking-wide">Voting this term
+          <span class="normal-case font-normal text-base-content/40 ml-1">{{ ts.total }} votes</span>
+        </h3>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="text-center">
+            <div class="text-success font-bold text-lg">{{ ts.ta_pct }}%</div>
+            <div class="text-xs text-base-content/50">Tá ({{ ts.ta }})</div>
+          </div>
+          <div class="text-center">
+            <div class="font-bold text-lg">{{ ts.with_majority_pct }}%</div>
+            <div class="text-xs text-base-content/50">With majority</div>
+          </div>
+          <div class="text-center">
+            <div class="text-error font-bold text-lg">{{ ts.nil_pct }}%</div>
+            <div class="text-xs text-base-content/50">Níl ({{ ts.nil }})</div>
+          </div>
+        </div>
+        <div class="flex h-1.5 rounded-full overflow-hidden mt-2">
+          <div class="bg-success" style="width: {{ ts.ta_pct }}%"></div>
+          <div class="bg-base-300" style="width: {{ ts.staon_pct }}%"></div>
+          <div class="bg-error" style="width: {{ ts.nil_pct }}%"></div>
+        </div>
+      </div>
+      {% endif %}
+      {% endwith %}
+
+      {# Committees #}
+      {% with committees=parl_ms.committee_memberships.all %}
+      {% if committees %}
+      <div class="mt-4">
+        <h3 class="font-semibold text-sm text-base-content/70 mb-2 uppercase tracking-wide">Committees</h3>
+        <div class="overflow-x-auto">
+          <table class="table table-xs">
+            <thead>
+              <tr>
+                <th>Committee</th>
+                <th>Type</th>
+                <th>Role</th>
+                <th>Period</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in committees %}
+              <tr>
+                <td class="max-w-xs">
+                  <a href="{% url 'politician:committee-detail' house_code=parl_ms.house_code house_no=parl_ms.house_no committee_code=c.committee_code %}" class="font-medium hover:underline">{{ c.committee_name_en }}</a>
+                  {% if c.committee_name_ga %}
+                  <div class="text-xs text-base-content/40 italic">{{ c.committee_name_ga }}</div>
+                  {% endif %}
+                </td>
+                <td class="text-xs text-base-content/60">{{ c.committee_type }}</td>
+                <td>
+                  {% if c.role_title %}
+                  <span class="badge badge-accent badge-sm">{{ c.role_title }}</span>
+                  {% else %}
+                  <span class="text-base-content/30">—</span>
+                  {% endif %}
+                </td>
+                <td class="text-xs whitespace-nowrap">
+                  {{ c.member_start_date }}
+                  {% if c.member_end_date %} – {{ c.member_end_date }}{% else %} – present{% endif %}
+                </td>
+                <td class="text-xs">
+                  {% if c.status %}
+                  <span class="badge badge-ghost badge-xs">{{ c.status }}</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if division_votes %}
+                  <button class="btn btn-xs btn-ghost text-primary"
+                          data-committee="{{ c.committee_name_en }}"
+                          onclick="window.dispatchEvent(new CustomEvent('filter-debate',{detail:this.dataset.committee,bubbles:true})); document.getElementById('votes-section')?.scrollIntoView({behavior:'smooth',block:'start'})">
+                    votes ↓
+                  </button>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {% endif %}
+      {% endwith %}
+
+    </div>
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  {# ── Voting Statistics ── #}
+  {% if vote_stats %}
+  <div class="card bg-base-100 shadow-md">
+    <div class="card-body">
+      <h2 class="card-title">Voting Statistics
+        <span class="text-sm font-normal text-base-content/50">{{ vote_stats.total }} recorded votes</span>
+      </h2>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-2">
+        <div class="stat bg-base-200 rounded-box p-3">
+          <div class="stat-title text-xs">Voted Tá (Yes)</div>
+          <div class="stat-value text-success text-2xl">{{ vote_stats.ta_pct }}%</div>
+          <div class="stat-desc">{{ vote_stats.ta }} votes</div>
+        </div>
+        <div class="stat bg-base-200 rounded-box p-3">
+          <div class="stat-title text-xs">Voted Níl (No)</div>
+          <div class="stat-value text-error text-2xl">{{ vote_stats.nil_pct }}%</div>
+          <div class="stat-desc">{{ vote_stats.nil }} votes</div>
+        </div>
+        <div class="stat bg-base-200 rounded-box p-3">
+          <div class="stat-title text-xs">With Majority</div>
+          <div class="stat-value text-2xl">{{ vote_stats.with_majority_pct }}%</div>
+          <div class="stat-desc">{{ vote_stats.with_majority }} votes</div>
+        </div>
+        <div class="stat bg-base-200 rounded-box p-3">
+          <div class="stat-title text-xs">On Bills</div>
+          <div class="stat-value text-2xl">{{ vote_stats.bill_pct }}%</div>
+          <div class="stat-desc">{{ vote_stats.bill_count }} votes</div>
+        </div>
+      </div>
+
+      {# Tá/Níl/Staon bar #}
+      <div class="mt-3">
+        <div class="flex justify-between text-xs mb-1 text-base-content/60">
+          <span class="text-success font-semibold">Tá {{ vote_stats.ta_pct }}%</span>
+          {% if vote_stats.staon %}<span>Staon {{ vote_stats.staon_pct }}%</span>{% endif %}
+          <span class="text-error font-semibold">Níl {{ vote_stats.nil_pct }}%</span>
+        </div>
+        <div class="flex h-2.5 rounded-full overflow-hidden">
+          <div class="bg-success" style="width: {{ vote_stats.ta_pct }}%"></div>
+          <div class="bg-base-300" style="width: {{ vote_stats.staon_pct }}%"></div>
+          <div class="bg-error" style="width: {{ vote_stats.nil_pct }}%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {# ── Parliamentary Votes ── #}
+  {% if division_votes %}
+  <div id="votes-section" class="card bg-base-100 shadow-md"
+       x-data="{
+         open: false,
+         filterVote: 'all',
+         filterOutcome: 'all',
+         filterBill: false,
+         filterDebate: '',
+         date: '', subject: '', debate: '', vote: '', voteCode: '',
+         ta: 0, nil: 0, staon: 0, outcome: '', tellers: '',
+         house: '', debateUri: '', isBill: false,
+         show(v) { Object.assign(this, v); this.open = true; },
+         visible(voteCode, outcome, isBill, debate) {
+           if (this.filterVote !== 'all' && this.filterVote !== voteCode) return false;
+           if (this.filterOutcome !== 'all' && this.filterOutcome !== outcome) return false;
+           if (this.filterBill && !isBill) return false;
+           if (this.filterDebate && !(debate || '').toLowerCase().includes(this.filterDebate.toLowerCase())) return false;
+           return true;
+         }
+       }"
+       @filter-debate.window="filterDebate = $event.detail">
+    <div class="card-body">
+      <div class="flex items-center justify-between flex-wrap gap-3">
+        <h2 class="card-title">Parliamentary Votes
+          <span class="text-sm font-normal text-base-content/50">(most recent 100)</span>
+        </h2>
+      </div>
+
+      {# ── Filters ── #}
+      <div class="flex flex-wrap gap-2 mt-1">
+        <div class="flex gap-1">
+          <button class="btn btn-xs" :class="filterVote === 'all' ? 'btn-neutral' : 'btn-ghost'"
+                  @click="filterVote = 'all'">All</button>
+          <button class="btn btn-xs" :class="filterVote === 'ta' ? 'btn-success' : 'btn-ghost'"
+                  @click="filterVote = filterVote === 'ta' ? 'all' : 'ta'">Tá</button>
+          <button class="btn btn-xs" :class="filterVote === 'nil' ? 'btn-error' : 'btn-ghost'"
+                  @click="filterVote = filterVote === 'nil' ? 'all' : 'nil'">Níl</button>
+          <button class="btn btn-xs" :class="filterVote === 'staon' ? 'btn-neutral' : 'btn-ghost'"
+                  @click="filterVote = filterVote === 'staon' ? 'all' : 'staon'">Staon</button>
+        </div>
+        <div class="flex gap-1">
+          <button class="btn btn-xs" :class="filterOutcome === 'Carried' ? 'btn-success' : 'btn-ghost'"
+                  @click="filterOutcome = filterOutcome === 'Carried' ? 'all' : 'Carried'">Carried</button>
+          <button class="btn btn-xs" :class="filterOutcome === 'Lost' ? 'btn-error' : 'btn-ghost'"
+                  @click="filterOutcome = filterOutcome === 'Lost' ? 'all' : 'Lost'">Lost</button>
+        </div>
+        <button class="btn btn-xs" :class="filterBill ? 'btn-primary' : 'btn-ghost'"
+                @click="filterBill = !filterBill">Bills only</button>
+        <template x-if="filterDebate">
+          <span class="badge badge-primary gap-1 cursor-pointer" @click="filterDebate = ''">
+            <span x-text="filterDebate" class="max-w-48 truncate text-xs"></span>
+            <span class="text-xs">✕</span>
+          </span>
+        </template>
+      </div>
+
+      <div class="overflow-x-auto mt-2">
+        <table class="table table-xs">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Debate</th>
+              <th>Vote</th>
+              <th>Tá</th>
+              <th>Níl</th>
+              <th>Outcome</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for pv in division_votes %}
+            <tr class="hover cursor-pointer"
+                data-vote="{% vote_row_json pv %}"
+                x-show="visible('{{ pv.vote }}', '{{ pv.division.outcome }}', {{ pv.division.is_bill|yesno:'true,false' }}, {{ pv.division.debate_name|tojson }})"
+                @click="show(JSON.parse($el.dataset.vote))">
+              <td class="whitespace-nowrap">{{ pv.division.date }}</td>
+              <td class="max-w-xs">
+                {% if pv.division.debate_name %}
+                <span class="line-clamp-2 text-sm leading-snug font-medium">{{ pv.division.debate_name }}</span>
+                {% endif %}
+                <span class="text-base-content/40 text-xs italic block line-clamp-1 mt-0.5">{{ pv.division.subject }}</span>
+                {% if pv.division.is_bill %}
+                <span class="badge badge-outline badge-xs mt-0.5">Bill</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if pv.vote == 'ta' %}
+                <span class="badge badge-success badge-sm">Tá</span>
+                {% elif pv.vote == 'nil' %}
+                <span class="badge badge-error badge-sm">Níl</span>
+                {% else %}
+                <span class="badge badge-neutral badge-sm">Staon</span>
+                {% endif %}
+              </td>
+              <td class="text-xs tabular-nums">{{ pv.division.tally_ta }}</td>
+              <td class="text-xs tabular-nums">{{ pv.division.tally_nil }}</td>
+              <td>
+                <span class="badge badge-xs {% if pv.division.outcome == 'Carried' %}badge-success{% else %}badge-error{% endif %}">
+                  {{ pv.division.outcome }}
+                </span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {# ── Vote detail dialog ── #}
+    <dialog class="modal" :class="{ 'modal-open': open }">
+      <div class="modal-box max-w-lg" @click.stop>
+        <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" @click="open = false">✕</button>
+
+        <div class="flex items-center gap-2 mb-4">
+          <span class="badge badge-ghost text-xs" x-text="house"></span>
+          <span class="text-sm text-base-content/60" x-text="date"></span>
+          <span class="badge badge-outline badge-xs" x-show="isBill">Bill</span>
+        </div>
+
+        <h3 class="font-bold text-base leading-snug mb-1" x-text="debate || subject"></h3>
+        <p class="text-sm text-base-content/60 italic mb-4" x-text="subject" x-show="debate && subject"></p>
+
+        {# Tally bar #}
+        <div class="mb-4">
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-success font-semibold">Tá <span x-text="ta"></span></span>
+            <span class="text-base-content/50">Staon <span x-text="staon"></span></span>
+            <span class="text-error font-semibold">Níl <span x-text="nil"></span></span>
+          </div>
+          <div class="flex h-3 rounded overflow-hidden bg-base-300">
+            <div class="bg-success transition-all" :style="`width: ${ta / (ta + nil + staon || 1) * 100}%`"></div>
+            <div class="bg-base-300 transition-all" :style="`width: ${staon / (ta + nil + staon || 1) * 100}%`"></div>
+            <div class="bg-error transition-all"   :style="`width: ${nil / (ta + nil + staon || 1) * 100}%`"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 mb-3">
+          <span class="text-sm font-medium">Vote cast:</span>
+          <span class="badge badge-sm"
+                :class="voteCode === 'ta' ? 'badge-success' : voteCode === 'nil' ? 'badge-error' : 'badge-neutral'"
+                x-text="vote"></span>
+          <span class="ml-auto badge badge-sm"
+                :class="outcome === 'Carried' ? 'badge-success' : 'badge-error'"
+                x-text="outcome"></span>
+        </div>
+
+        <p class="text-xs text-base-content/50 italic" x-text="tellers" x-show="tellers"></p>
+
+        <div class="modal-action mt-4" x-show="debateUri">
+          <a :href="debateUri" target="_blank" class="btn btn-sm btn-outline">View Debate Record</a>
+        </div>
+      </div>
+      <form method="dialog" class="modal-backdrop" @click="open = false"><button>close</button></form>
+    </dialog>
+  </div>
+  {% endif %}
+
+
+</div>
+{% endblock %}

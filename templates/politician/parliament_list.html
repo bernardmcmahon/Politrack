@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Parliaments — Politrack{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-3xl font-bold">Parliaments</h1>
+</div>
+
+{% if sessions %}
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+  {% for session in sessions %}
+  <div class="card bg-base-100 shadow-md hover:shadow-lg transition-shadow">
+    <div class="card-body">
+      <div class="flex items-start justify-between gap-2">
+        <h2 class="card-title text-lg">
+          <a href="{% url 'politician:parliament-detail' house_code=session.house_code house_no=session.house_no %}" class="hover:underline">
+            {{ session.house_show_as }}
+          </a>
+        </h2>
+        <span class="badge badge-outline badge-sm mt-1">{{ session.member_count }} members</span>
+      </div>
+      <p class="text-base-content/60 text-sm">
+        {{ session.start }}{% if session.end %} – {{ session.end }}{% endif %}
+      </p>
+      <div class="card-actions justify-end mt-2">
+        <a href="{% url 'politician:parliament-detail' house_code=session.house_code house_no=session.house_no %}" class="btn btn-sm btn-outline">View</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-info">
+  <span>No parliamentary sessions found.</span>
+</div>
+{% endif %}
+{% endblock %}

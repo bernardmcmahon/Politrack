@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Committees — Politrack{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-3xl font-bold">Committees</h1>
+</div>
+
+{% if sessions %}
+  {% for group in sessions %}
+  <div class="mb-8">
+    <div class="flex items-center gap-3 mb-3">
+      <h2 class="text-xl font-semibold">{{ group.session.house_show_as }}</h2>
+      <span class="text-base-content/50 text-sm">{{ group.session.start|date:"Y" }}</span>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {% for committee in group.committees %}
+      <div class="card bg-base-100 shadow-md hover:shadow-lg transition-shadow">
+        <div class="card-body">
+          <div class="flex items-start justify-between gap-2">
+            <h3 class="card-title text-base">
+              <a href="{% url 'politician:committee-detail' house_code=group.session.house_code house_no=group.session.house_no committee_code=committee.committee_code %}" class="hover:underline">
+                {{ committee.committee_name_en }}
+              </a>
+            </h3>
+            <span class="badge badge-outline badge-sm mt-1">{{ committee.member_count }} members</span>
+          </div>
+          {% if committee.committee_name_ga %}
+          <p class="text-base-content/60 text-sm italic">{{ committee.committee_name_ga }}</p>
+          {% endif %}
+          {% if committee.committee_type %}
+          <p class="text-base-content/60 text-sm">{{ committee.committee_type }}</p>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+<div class="alert alert-info">
+  <span>No committees found.</span>
+</div>
+{% endif %}
+{% endblock %}

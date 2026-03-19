@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Log In — Politrack{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto">
+  <div class="card bg-base-100 shadow-md">
+    <div class="card-body">
+      <h2 class="card-title text-2xl mb-4">Log in</h2>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="form-control mb-3">
+          <label class="label"><span class="label-text">Username</span></label>
+          <input type="text" name="username" class="input input-bordered" required autofocus />
+        </div>
+        <div class="form-control mb-3">
+          <label class="label"><span class="label-text">Password</span></label>
+          <input type="password" name="password" class="input input-bordered" required />
+        </div>
+        <button type="submit" class="btn btn-primary w-full mt-2">Log in</button>
+      </form>
+      <p class="text-center text-sm mt-4">
+        No account? <a href="{% url 'accounts:signup' %}" class="link link-primary">Sign up</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

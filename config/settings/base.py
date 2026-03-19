@@ -21,10 +21,14 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "whitenoise.runserver_nostatic",
     "django.contrib.staticfiles",
+    "django.contrib.humanize",
     # Third-party
     "django_cotton.apps.SimpleAppConfig",
+    "django_countries",
     # Project
+    "apps.accounts",
     "apps.politician",
+    "apps.elections",
 ]
 
 MIDDLEWARE = [
@@ -52,7 +56,6 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
             ],
-            # Cotton uses its own loader — must override APP_DIRS
             "loaders": [
                 "django_cotton.cotton_loader.Loader",
                 "django.template.loaders.filesystem.Loader",
@@ -63,10 +66,12 @@ TEMPLATES = [
     },
 ]
 
-# Cotton must not use APP_DIRS=True when specifying loaders manually
 TEMPLATES[0]["APP_DIRS"] = False
 
 WSGI_APPLICATION = "config.wsgi.application"
+
+LOGIN_URL = "accounts:login"
+LOGIN_REDIRECT_URL = "politician:home"
 
 # --------------------------------------------------------------------------
 # Database
@@ -103,5 +108,11 @@ STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+
+# --------------------------------------------------------------------------
+# Media files
+# --------------------------------------------------------------------------
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
